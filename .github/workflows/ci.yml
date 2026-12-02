@@ -12,11 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch localization patches (kept on the master branch)
+      - name: Fetch localization patches from the master branch
         shell: pwsh
         run: |
-          git fetch --depth=1 origin master
-          git checkout FETCH_HEAD -- 'zh-cn-l10n-*.patch'
+          $tree = Invoke-RestMethod -Headers @{ 'User-Agent' = 'nock-zh-ci' } -Uri 'https://api.github.com/repos/chensida1996/Nock/git/trees/master?recursive=1'
+          $patches = $tree.tree | Where-Object { $_.path -like 'zh-cn-l10n-*.patch' }
+          if (-not $patches) { throw 'no localization patches found on master' }
+          foreach ($p in $patches) {
+            Invoke-WebRequest -UseBasicParsing -Headers @{ 'User-Agent' = 'nock-zh-ci' } -Uri "https://raw.githubusercontent.com/chensida1996/Nock/master/$($p.path)" -OutFile $p.path
+          }
           Get-ChildItem zh-cn-l10n-*.patch | Select-Object Name, Length
 
       - name: Apply Simplified Chinese localization patches
