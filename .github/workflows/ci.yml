@@ -28,7 +28,7 @@ jobs:
         run: |
           Get-ChildItem zh-cn-l10n-*.patch | Sort-Object Name | ForEach-Object {
             Write-Host "applying $($_.Name)"
-            git -c core.autocrlf=false apply --ignore-whitespace --whitespace=nowarn $_.FullName
+            git -c core.autocrlf=false apply --recount --ignore-whitespace --whitespace=nowarn $_.FullName
             if ($LASTEXITCODE -ne 0) { throw "failed to apply $($_.Name)" }
           }
           if (-not (Select-String -Path src\bar.rs -Pattern '顶部状态栏' -Quiet)) { throw 'localization patches were not applied' }
