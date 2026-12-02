@@ -6,7 +6,7 @@
 use crate::game::{Game, State as FlightState, H, W};
 use crate::gfx::*;
 
-pub const NAMES: [&str; 4] = ["Super Flight", "Brick Breaker", "Slicer", "Viking Run"];
+pub const NAMES: [&str; 4] = ["飞翔冲刺", "打砖块", "切水果", "维京酷跑"];
 
 // ---------------------------------------------------------------- helpers --
 
@@ -429,19 +429,19 @@ impl Breakout {
             g.fill_circle(ox + W - 18.0 - i as f32 * 14.0, oy + 15.0, 4.6, Color(1.0, 0.4, 0.55, ca));
         }
         if self.wide_t > 0.0 || self.slow_t > 0.0 {
-            let s = format!("{}{}", if self.wide_t > 0.0 { "WIDE " } else { "" }, if self.slow_t > 0.0 { "SLOW" } else { "" });
+            let s = format!("{}{}", if self.wide_t > 0.0 { "加宽 " } else { "" }, if self.slow_t > 0.0 { "减速" } else { "" });
             g.text(&s, Rect::new(ox, oy + 6.0, W, 18.0), &f.tiny, Color::white(0.6 * ca), Align::Center);
         }
         if self.banner > 0.0 {
-            headline(g, &format!("Level {}", self.level), ox, oy + 96.0, &f.big, Color::white((self.banner.min(1.0)) * 0.9 * ca));
+            headline(g, &format!("第 {} 关", self.level), ox, oy + 96.0, &f.big, Color::white((self.banner.min(1.0)) * 0.9 * ca));
         }
         if self.serve && !self.over {
-            centered(g, "Click to launch", ox, oy + 124.0, &f.small, Color::white(0.7 * ca));
+            centered(g, "点击发射", ox, oy + 124.0, &f.small, Color::white(0.7 * ca));
         }
         if self.over {
             g.fill_rrect(Rect::new(ox, oy, W, H), 14.0, Color(0.0, 0.0, 0.0, 0.5 * ca));
-            headline(g, &format!("Game over \u{00B7} {}", self.score), ox, oy + 62.0, &f.big, Color::white(ca));
-            centered(g, &format!("best {} \u{00B7} click to retry", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
+            headline(g, &format!("游戏结束 \u{00B7} {}", self.score), ox, oy + 62.0, &f.big, Color::white(ca));
+            centered(g, &format!("最高 {} \u{00B7} 点击重试", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
         }
     }
 }
@@ -709,7 +709,7 @@ impl Slicer {
         }
         g.text(&self.score.to_string(), Rect::new(ox + 14.0, oy + 4.0, 110.0, 22.0), &f.body, Color::white(0.95 * ca), Align::Left);
         if self.combo_t > 0.0 {
-            centered(g, &format!("{}x combo!", self.last_combo), ox, oy + 52.0, &f.body, Color(1.0, 0.85, 0.3, self.combo_t.min(0.5) * 2.0 * ca));
+            centered(g, &format!("{} 连击！", self.last_combo), ox, oy + 52.0, &f.body, Color(1.0, 0.85, 0.3, self.combo_t.min(0.5) * 2.0 * ca));
         }
         for i in 0..3u32 {
             let alive = i < self.lives;
@@ -723,12 +723,12 @@ impl Slicer {
             g.fill_rrect(Rect::new(ox, oy, W, H), 14.0, Color(1.0, 0.9, 0.7, 0.7 * self.flash * ca));
         }
         if self.t < 4.0 && !self.over {
-            centered(g, "Swipe fast through the fruit \u{00B7} avoid the bombs", ox, oy + 146.0, &f.small, Color::white((1.0 - self.t / 4.0) * 0.75 * ca));
+            centered(g, "快速滑动切开水果 \u{00B7} 避开炸弹", ox, oy + 146.0, &f.small, Color::white((1.0 - self.t / 4.0) * 0.75 * ca));
         }
         if self.over {
             g.fill_rrect(Rect::new(ox, oy, W, H), 14.0, Color(0.0, 0.0, 0.0, 0.5 * ca));
-            headline(g, &format!("Game over \u{00B7} {}", self.score), ox, oy + 62.0, &f.big, Color::white(ca));
-            centered(g, &format!("best {} \u{00B7} click to retry", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
+            headline(g, &format!("游戏结束 \u{00B7} {}", self.score), ox, oy + 62.0, &f.big, Color::white(ca));
+            centered(g, &format!("最高 {} \u{00B7} 点击重试", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
         }
     }
 
@@ -910,7 +910,7 @@ impl Runner {
                 if o.kind != 3 && py0 - oy1 >= 0.0 && py0 - oy1 < 6.0 {
                     self.bonus += 2;
                     self.toast = 0.8;
-                    self.toast_s = "close call +2";
+                    self.toast_s = "擦肩而过 +2";
                 }
             }
         }
@@ -1050,12 +1050,12 @@ impl Runner {
             centered(g, self.toast_s, ox, oy + 40.0, &f.small, Color(1.0, 0.9, 0.5, self.toast.min(0.4) * 2.5 * ca));
         }
         if self.t < 3.5 && !self.over {
-            centered(g, "Click to jump \u{00B7} click again in the air to double jump \u{00B7} hold to jump higher", ox, oy + 60.0, &f.small, Color::white((1.0 - self.t / 3.5) * 0.8 * ca));
+            centered(g, "点击跳跃 \u{00B7} 空中再次点击二段跳 \u{00B7} 长按跳得更高", ox, oy + 60.0, &f.small, Color::white((1.0 - self.t / 3.5) * 0.8 * ca));
         }
         if self.over {
             g.fill_rrect(Rect::new(ox, oy, W, H), 14.0, Color(0.0, 0.0, 0.0, 0.5 * ca));
-            headline(g, &format!("Game over \u{00B7} {}", self.score()), ox, oy + 62.0, &f.big, Color::white(ca));
-            centered(g, &format!("best {} \u{00B7} click to retry", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
+            headline(g, &format!("游戏结束 \u{00B7} {}", self.score()), ox, oy + 62.0, &f.big, Color::white(ca));
+            centered(g, &format!("最高 {} \u{00B7} 点击重试", self.best), ox, oy + 106.0, &f.small, Color::white(0.8 * ca));
         }
     }
 }
@@ -1228,7 +1228,7 @@ impl Hub {
             g.text(NAMES[i], Rect::new(r.x, r.y + 82.0, r.w, 24.0), &f.body, Color::white(0.95 * ca), Align::Center);
             let b = self.best[i];
             g.text(
-                &if b > 0 { format!("best {b}") } else { "not played".to_string() },
+                &if b > 0 { format!("最高 {b}") } else { "未游玩".to_string() },
                 Rect::new(r.x, r.y + 106.0, r.w, 20.0),
                 &f.tiny,
                 Color::white(0.5 * ca),

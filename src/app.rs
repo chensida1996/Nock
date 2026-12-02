@@ -548,7 +548,7 @@ impl App {
             fx_phase: 0.0,
             beat_start: None,
             confetti_start: None,
-            alert_msg: "Time's up",
+            alert_msg: "时间到",
             hub: crate::games::Hub::new(store::load_bests()),
             picking: false,
             app_list: None,
@@ -729,7 +729,7 @@ impl App {
             (EXP_W, EXP_H)
         } else if self.alerting() {
             // a meeting hint grows to fit its text
-            let w = if self.alert_msg == "Meeting" { (84.0 + (self.alert_label.chars().count() + 4) as f32 * 7.5).clamp(190.0, 340.0) } else { 190.0 };
+            let w = if self.alert_msg == "会议提醒" { (84.0 + (self.alert_label.chars().count() + 4) as f32 * 9.5).clamp(190.0, 340.0) } else { 190.0 };
             (w, self.col_h())
         } else if self.call_since.is_some() && !self.timer_running() {
             (COL_TIMER_W + 20.0, self.col_h())
@@ -1195,7 +1195,7 @@ impl App {
     /// cancels, and the notch closes again if the hotkey was what opened it.
     pub fn quick_capture(&mut self) {
         if self.todos.len() >= MAX_TODO {
-            self.buddy_say("To-do list is full", 3000);
+            self.buddy_say("待办列表已满", 3000);
             return;
         }
         self.tucked = false;
@@ -1350,10 +1350,10 @@ impl App {
         }
         self.cal_seen = Some((e.start, stage));
         let short: String = if e.title.chars().count() > 24 { e.title.chars().take(23).chain(std::iter::once('\u{2026}')).collect() } else { e.title.clone() };
-        self.buddy_say(&format!("{} starts {}", e.title, if mins > 0 { format!("in {mins} min") } else { "now".to_string() }), 7000);
+        self.buddy_say(&format!("{} {}", e.title, if mins > 0 { format!("将在 {mins} 分钟后开始") } else { "即将开始".to_string() }), 7000);
         // stays up until the meeting has started (or you click it)
-        self.pill_alert("Meeting", (e.start - now + 60).clamp(30, 900) as u64);
-        if self.alert_msg == "Meeting" {
+        self.pill_alert("会议提醒", (e.start - now + 60).clamp(30, 900) as u64);
+        if self.alert_msg == "会议提醒" {
             self.alert_label = short;
             self.alert_start = Some(e.start);
             self.alert_act = e.link.map(AlertAct::Open);
@@ -1392,8 +1392,8 @@ impl App {
                 self.batt_warned = false;
             } else if b.percent <= 15 && !self.batt_warned {
                 self.batt_warned = true;
-                self.buddy_say("Battery is low, find a charger", 6000);
-                self.pill_alert("Battery low", 60);
+                self.buddy_say("电量较低，请连接充电器", 6000);
+                self.pill_alert("电量低", 60);
                 self.chime();
             }
         }
@@ -1404,16 +1404,16 @@ impl App {
         self.active_min = if sys::idle_secs() < 300 { self.active_min + 1 } else { 0 };
         if self.active_min >= 90 {
             self.active_min = 0;
-            self.buddy_say("You have been at it for 90 minutes. Stretch!", 7000);
-            self.pill_alert("Take a break", 60);
+            self.buddy_say("已经连续使用 90 分钟了，起来伸个懒腰吧！", 7000);
+            self.pill_alert("该休息了", 60);
             self.chime();
         }
     }
 
     fn eye_reminder(&mut self) {
-        self.buddy_say("Look at something far away for 20 seconds", 7000);
+        self.buddy_say("向远处眺望 20 秒，放松一下眼睛", 7000);
         if !self.expanded && !self.timer_running() {
-            self.alert_msg = "Look away";
+            self.alert_msg = "远眺护眼";
             self.alert_until = Some(Instant::now() + std::time::Duration::from_secs(20));
             self.retarget();
             self.render();
@@ -1427,9 +1427,9 @@ impl App {
     }
 
     fn water_reminder(&mut self) {
-        self.buddy_say("Time to drink some water!", 6000);
+        self.buddy_say("该喝点水啦！", 6000);
         if !self.expanded && !self.timer_running() {
-            self.alert_msg = "Drink water";
+            self.alert_msg = "该喝水了";
             self.alert_until = Some(Instant::now() + std::time::Duration::from_secs(10));
             self.retarget();
             self.render();
@@ -1592,7 +1592,7 @@ impl App {
         }
         if !self.expanded && self.alerting() {
             match (self.alert_msg, self.alert_act.take()) {
-                ("Link copied" | "Meeting", Some(AlertAct::Open(u))) => {
+                ("已复制链接" | "会议提醒", Some(AlertAct::Open(u))) => {
                     sys::open(&u, "");
                     if let Some(s) = self.alert_start {
                         self.cal_seen = Some((s, 2)); // joined: no second reminder
@@ -1601,7 +1601,7 @@ impl App {
                     self.retarget();
                     return;
                 }
-                ("Path copied", Some(AlertAct::Reveal(p))) => {
+                ("已复制路径", Some(AlertAct::Reveal(p))) => {
                     sys::open("explorer.exe", &format!("/select,\"{}\"", p));
                     self.alert_until = None;
                     self.retarget();
@@ -2048,7 +2048,7 @@ impl App {
         }
         self.page = Page::Tasks; // so a click on the pill lands on the timer
         if !self.expanded {
-            self.alert_msg = "Time's up";
+            self.alert_msg = "时间到";
             // pulse the pill for 30 s (or until it is clicked)
             self.alert_until = Some(Instant::now() + std::time::Duration::from_secs(30));
         }
@@ -2064,7 +2064,7 @@ impl App {
             }
             self.timer_left_ms = self.timer_total_s as i64 * 1000;
             self.timer_start = Some(Instant::now());
-            self.alert_msg = if was_break { "Back to focus" } else { "Break time" };
+            self.alert_msg = if was_break { "继续专注" } else { "休息一下" };
         }
         self.retarget();
         self.sync_timers();
@@ -2790,17 +2790,17 @@ fn clip_hint(t: &str) -> Option<Hint> {
     let t = t.trim();
     let hint = |msg, act, swatch| Some(Hint { msg, act, swatch });
     if t.starts_with("http://") || t.starts_with("https://") {
-        return hint("Link copied", Some(AlertAct::Open(t.to_string())), None);
+        return hint("已复制链接", Some(AlertAct::Open(t.to_string())), None);
     }
     if (4..=8).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_digit()) {
-        return hint("Code copied", None, None);
+        return hint("已复制验证码", None, None);
     }
     if let Some(c) = hex_colour(t) {
-        return hint("Colour copied", None, Some(c));
+        return hint("已复制色值", None, Some(c));
     }
     let b = t.as_bytes();
     if t.len() > 3 && b[0].is_ascii_alphabetic() && &t[1..3] == ":\\" && !t.contains('\n') && !t.contains('"') {
-        return hint("Path copied", Some(AlertAct::Reveal(t.to_string())), None);
+        return hint("已复制路径", Some(AlertAct::Reveal(t.to_string())), None);
     }
     None
 }
@@ -2901,11 +2901,11 @@ mod smart_tests {
 
     #[test]
     fn clip_hints() {
-        assert_eq!(msg("https://example.com"), Some("Link copied"));
-        assert_eq!(msg(" 482913 "), Some("Code copied"));
-        assert_eq!(msg("#1e90ff"), Some("Colour copied"));
-        assert_eq!(msg("#fff"), Some("Colour copied"));
-        assert_eq!(msg("C:\\Users\\me\\a.txt"), Some("Path copied"));
+        assert_eq!(msg("https://example.com"), Some("已复制链接"));
+        assert_eq!(msg(" 482913 "), Some("已复制验证码"));
+        assert_eq!(msg("#1e90ff"), Some("已复制色值"));
+        assert_eq!(msg("#fff"), Some("已复制色值"));
+        assert_eq!(msg("C:\\Users\\me\\a.txt"), Some("已复制路径"));
         assert_eq!(msg("#12"), None);
         assert_eq!(msg("123"), None);
         assert_eq!(msg("123456789"), None);
@@ -3593,11 +3593,11 @@ pub struct GlanceIn {
 /// Kinds: 1 tasks left, 2 focus today, 3 CPU and RAM, 4 next meeting, 5 date.
 pub fn glance_text(g: &GlanceIn) -> Option<(String, f32)> {
     match g.kind {
-        1 if g.has_todos => Some((format!("{} left", g.left), 64.0)),
-        2 => Some((format!("{} min", g.focus_min), 58.0)),
-        3 => g.stats.map(|(c, m)| (format!("CPU {c}% RAM {m}%"), 112.0)),
+        1 if g.has_todos => Some((format!("剩 {} 项", g.left), 68.0)),
+        2 => Some((format!("{} 分钟", g.focus_min), 64.0)),
+        3 => g.stats.map(|(c, m)| (format!("CPU {c}% 内存 {m}%"), 120.0)),
         4 => g.meeting.clone().map(|m| (m, 142.0)),
-        5 => Some((g.date.clone(), 76.0)),
+        5 => Some((g.date.clone(), 84.0)),
         _ => None,
     }
 }
@@ -3612,7 +3612,7 @@ pub fn ellipsize(s: &str, max: usize) -> String {
     }
 }
 
-/// "Standup 10:30" (or "Standup 10:30 AM"): `start` is a local epoch in seconds.
+/// "Standup 10:30" (or "Standup 上午 10:30"): `start` is a local epoch in seconds.
 pub fn meeting_text(title: &str, start: i64, clock24: bool) -> String {
     let secs = start.rem_euclid(86400);
     let (h, m) = (secs / 3600, secs % 3600 / 60);
@@ -3624,7 +3624,7 @@ pub fn meeting_text(title: &str, start: i64, clock24: bool) -> String {
             1..=12 => h,
             _ => h - 12,
         };
-        format!("{h12}:{m:02} {}", if h < 12 { "AM" } else { "PM" })
+        format!("{} {h12}:{m:02}", if h < 12 { "上午" } else { "下午" })
     };
     format!("{} {}", ellipsize(title, 11), time)
 }
@@ -3634,11 +3634,11 @@ pub fn next_meeting(events: &[crate::cal::Event], now: i64, hours: i64) -> Optio
     events.iter().filter(|e| e.start > now && e.start - now <= hours * 3600).min_by_key(|e| e.start)
 }
 
-/// "Sun 1 Nov".
+/// "11月1日 周日".
 pub fn date_text(month: u32, day: u32, wday: u32) -> String {
-    const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    format!("{} {} {}", DAYS[(wday as usize).min(6)], day, MONTHS[(month as usize).clamp(1, 12) - 1])
+    const DAYS: [&str; 7] = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    const MONTHS: [&str; 12] = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+    format!("{}{}日 {}", MONTHS[(month as usize).clamp(1, 12) - 1], day, DAYS[(wday as usize).min(6)])
 }
 
 /// How much of the workday [start, end) hours has passed at hh:mm; None outside the workday.
@@ -3659,19 +3659,19 @@ mod glance_tests {
     use super::*;
 
     fn g(kind: u8) -> GlanceIn {
-        GlanceIn { kind, has_todos: true, left: 3, focus_min: 42, stats: Some((12, 63)), meeting: Some("Standup 10:30".into()), date: "Sun 1 Nov".into() }
+        GlanceIn { kind, has_todos: true, left: 3, focus_min: 42, stats: Some((12, 63)), meeting: Some("Standup 10:30".into()), date: "11月1日 周日".into() }
     }
 
     #[test]
     fn formats_each_glance() {
-        assert_eq!(glance_text(&g(1)).map(|x| x.0), Some("3 left".to_string()));
+        assert_eq!(glance_text(&g(1)).map(|x| x.0), Some("剩 3 项".to_string()));
         assert_eq!(glance_text(&GlanceIn { has_todos: false, ..g(1) }), None);
-        assert_eq!(glance_text(&g(2)).map(|x| x.0), Some("42 min".to_string()));
-        assert_eq!(glance_text(&g(3)).map(|x| x.0), Some("CPU 12% RAM 63%".to_string()));
+        assert_eq!(glance_text(&g(2)).map(|x| x.0), Some("42 分钟".to_string()));
+        assert_eq!(glance_text(&g(3)).map(|x| x.0), Some("CPU 12% 内存 63%".to_string()));
         assert_eq!(glance_text(&GlanceIn { stats: None, ..g(3) }), None);
         assert_eq!(glance_text(&g(4)).map(|x| x.0), Some("Standup 10:30".to_string()));
         assert_eq!(glance_text(&GlanceIn { meeting: None, ..g(4) }), None);
-        assert_eq!(glance_text(&g(5)).map(|x| x.0), Some("Sun 1 Nov".to_string()));
+        assert_eq!(glance_text(&g(5)).map(|x| x.0), Some("11月1日 周日".to_string()));
         assert_eq!(glance_text(&g(0)), None);
     }
 
@@ -3680,8 +3680,8 @@ mod glance_tests {
         assert_eq!(ellipsize("Quarterly planning review", 11), "Quarterly\u{2026}");
         assert_eq!(ellipsize("Standup", 11), "Standup");
         assert_eq!(meeting_text("Quarterly planning review", 10 * 3600 + 30 * 60, true), "Quarterly\u{2026} 10:30");
-        assert_eq!(meeting_text("Standup", 15 * 3600 + 5 * 60, false), "Standup 3:05 PM");
-        assert_eq!(meeting_text("Sync", 0, false), "Sync 12:00 AM");
+        assert_eq!(meeting_text("Standup", 15 * 3600 + 5 * 60, false), "Standup 下午 3:05");
+        assert_eq!(meeting_text("Sync", 0, false), "Sync 上午 12:00");
     }
 
     #[test]
@@ -3712,7 +3712,7 @@ mod glance_tests {
 
     #[test]
     fn date_and_day_progress() {
-        assert_eq!(date_text(11, 1, 0), "Sun 1 Nov");
+        assert_eq!(date_text(11, 1, 0), "11月1日 周日");
         assert_eq!(day_fraction(9, 0, 9, 18), Some(0.0));
         assert_eq!(day_fraction(13, 30, 9, 18), Some(0.5));
         assert_eq!(day_fraction(8, 59, 9, 18), None);

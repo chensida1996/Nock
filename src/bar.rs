@@ -89,9 +89,9 @@ impl Bar {
     }
 }
 
-const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYS: [&str; 7] = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
 ];
 
 impl App {
@@ -266,13 +266,13 @@ impl App {
                 0 => 12,
                 n => n,
             };
-            format!("{}:{:02} {}", h12, mm, if hh < 12 { "AM" } else { "PM" })
+            format!("{} {}:{:02}", if hh < 12 { "上午" } else { "下午" }, h12, mm)
         };
         let clock = format!(
-            "{} {} {}  {}",
-            DAYS[(wd % 7) as usize],
-            day,
+            "{}{}日 {}  {}",
             MONTHS[((mo.max(1) - 1) % 12) as usize],
+            day,
+            DAYS[(wd % 7) as usize],
             time
         );
         let mut x = w - 10.0;
@@ -283,12 +283,12 @@ impl App {
             Rect::new(x, item_y, width, item_h)
         };
 
-        let r = item(if clock24 { 128.0 } else { 148.0 });
+        let r = item(if clock24 { 140.0 } else { 164.0 });
         draw_hover(g, th.hover, r, is_hot(BarAct::Clock));
         match clock_style {
             1 | 2 => {
                 // date on the left, an analog or binary clock on the right
-                let date = format!("{} {} {}", DAYS[(wd % 7) as usize], day, MONTHS[((mo.max(1) - 1) % 12) as usize]);
+                let date = format!("{}{}日 {}", MONTHS[((mo.max(1) - 1) % 12) as usize], day, DAYS[(wd % 7) as usize]);
                 g.text(&date, Rect::new(r.x, r.y, r.w - 34.0, r.h), &f.small, th.t1, Align::Right);
                 let (cx, cy) = (r.x + r.w - 15.0, r.y + r.h / 2.0);
                 if clock_style == 1 {
@@ -315,10 +315,10 @@ impl App {
                 // hours until Friday 00:00
                 let days = (5 + 7 - wd % 7) % 7;
                 let text = if wd % 7 == 5 {
-                    "It's Friday!".to_string()
+                    "今天周五啦！".to_string()
                 } else {
                     let left = days * 1440 - (hh * 60 + mm);
-                    format!("{}d {}h to Friday", left / 1440, (left % 1440) / 60)
+                    format!("距周五 {}天{}时", left / 1440, (left % 1440) / 60)
                 };
                 g.text(&text, r, &f.small, th.t1, Align::Center);
             }
@@ -387,8 +387,8 @@ impl App {
 
         if let Some((cpu, mem)) = stats {
             // read-out only: not clickable, so it is not in `hits`
-            let r = item(118.0);
-            g.text(&format!("CPU {cpu}%  RAM {mem}%"), r, &f.small, th.t2, Align::Center);
+            let r = item(126.0);
+            g.text(&format!("CPU {cpu}%  内存 {mem}%"), r, &f.small, th.t2, Align::Center);
         }
         bar.left_x = x;
 

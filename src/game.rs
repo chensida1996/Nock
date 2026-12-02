@@ -142,15 +142,15 @@ impl Game {
             Align::Left,
         );
         g.text(
-            &format!("best {}", self.best),
+            &format!("最高 {}", self.best),
             Rect::new(ox + W - 110.0, oy + 10.0, 96.0, 20.0),
             &f.small,
             Color(1.0, 1.0, 1.0, 0.6 * ca),
             Align::Right,
         );
         let msg = match self.state {
-            State::Ready => Some("Click to flap"),
-            State::Dead => Some("Game over \u{00B7} click to retry"),
+            State::Ready => Some("点击起飞"),
+            State::Dead => Some("游戏结束 \u{00B7} 点击重试"),
             State::Playing => None,
         };
         if let Some(m) = msg {

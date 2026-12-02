@@ -49,9 +49,9 @@ impl BuddyKind {
     /// In-character remark for the pixel buddies.
     fn quote(self, r: u32) -> Option<&'static str> {
         let list: &[&str] = match self {
-            BuddyKind::Ronin => &["Patience.", "The blade is quiet.", "One cut.", "Rain will come.", "Breathe.", "Hm."],
-            BuddyKind::Courier => &["Delivery's late. Again.", "Not my problem.", "Neon never sleeps.", "Fast lane.", "Tip me.", "Zero ping."],
-            BuddyKind::Necro => &["Rise.", "Death is a pause.", "Mind the bones.", "Souls. So many.", "Hush...", "Not dead yet?"],
+            BuddyKind::Ronin => &["静候时机。", "剑未出鞘。", "一刀两断。", "雨快来了。", "深呼吸。", "嗯。"],
+            BuddyKind::Courier => &["快递又晚点了。", "不关我事。", "霓虹永不眠。", "走快车道。", "给点小费吧。", "零延迟。"],
+            BuddyKind::Necro => &["苏醒吧。", "死亡只是暂停。", "小心脚下白骨。", "灵魂，好多灵魂。", "嘘……", "还没倒下？"],
             _ => return None,
         };
         Some(list[(r as usize) % list.len()])
@@ -245,7 +245,7 @@ impl App {
         self.plan_peek();
         // greet the new buddy
         if id != 0 {
-            self.buddy_event_bubble("Hi!", 2500);
+            self.buddy_event_bubble("你好！", 2500);
         }
     }
 
@@ -282,7 +282,7 @@ impl App {
         let now = Instant::now();
         if night {
             if b.rnd() % 3 == 0 {
-                b.bubble = Some(("Bedtime?".into(), now + ms(4000)));
+                b.bubble = Some(("该睡啦？".into(), now + ms(4000)));
                 b.mode = Mode::Idle;
                 b.until = now + ms(4000);
                 self.buddy_start_anim();
@@ -459,7 +459,7 @@ impl App {
             BuddyEv::TimerDone => {
                 b.mode = Mode::Cheer;
                 b.until = now + ms(6000);
-                b.bubble = Some(("Time's up!".into(), now + ms(6000)));
+                b.bubble = Some(("时间到！".into(), now + ms(6000)));
             }
             BuddyEv::MusicStarted => {
                 if matches!(b.mode, Mode::Cheer | Mode::Hop) {
@@ -473,11 +473,11 @@ impl App {
                 if ok {
                     b.mode = Mode::Hop;
                     b.until = now + ms(1200);
-                    b.bubble = Some(("Connected!".into(), now + ms(2800)));
+                    b.bubble = Some(("已连接！".into(), now + ms(2800)));
                 } else {
                     b.mode = Mode::Idle;
                     b.until = now + ms(2800);
-                    b.bubble = Some(("Oops".into(), now + ms(2800)));
+                    b.bubble = Some(("哎呀".into(), now + ms(2800)));
                 }
             }
         }
@@ -499,7 +499,7 @@ impl App {
             }
         };
         if warn {
-            self.buddy_event_bubble("Low battery", 5000);
+            self.buddy_event_bubble("电量较低", 5000);
         }
     }
 

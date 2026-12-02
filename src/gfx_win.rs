@@ -490,7 +490,7 @@ fn make_fonts(dw: &IDWriteFactory) -> Result<Fonts> {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size,
-                    w!("en-us"),
+                    w!("zh-cn"),
                 )?;
                 f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
                 f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
@@ -504,7 +504,11 @@ fn make_fonts(dw: &IDWriteFactory) -> Result<Fonts> {
                 }
                 Ok(f)
             };
-        let ui = w!("Segoe UI");
+        let ui = if font_exists(dw, w!("Microsoft YaHei UI")) {
+            w!("Microsoft YaHei UI")
+        } else {
+            w!("Segoe UI")
+        };
         Ok(Fonts {
             title: text(ui, DWRITE_FONT_WEIGHT_SEMI_BOLD, 17.0)?,
             body: text(ui, DWRITE_FONT_WEIGHT_NORMAL, 14.0)?,

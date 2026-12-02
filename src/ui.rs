@@ -52,9 +52,9 @@ pub fn draw(a: &App, w: f32, h: f32, hits: &mut Vec<Hit>) {
         let pulse = 0.5 + 0.5 * (a.eq_phase * 0.9).sin();
         // important hints get their own strong colour so they read from the corner of the eye
         let (tint, base) = match a.alert_msg {
-            "Meeting" => (Color(0.20, 0.45, 1.0, 1.0), 0.55),
-            "Battery low" => (Color(1.0, 0.50, 0.10, 1.0), 0.55),
-            "Take a break" => (Color(0.12, 0.72, 0.62, 1.0), 0.50),
+            "会议提醒" => (Color(0.20, 0.45, 1.0, 1.0), 0.55),
+            "电量低" => (Color(1.0, 0.50, 0.10, 1.0), 0.55),
+            "该休息了" => (Color(0.12, 0.72, 0.62, 1.0), 0.50),
             _ => (a.accent, 0.25),
         };
         g.fill_rrect(Rect::new(0.0, -rad, w, h + rad), rad, tint.fade(base + (0.95 - base) * 0.5 * pulse));
@@ -117,9 +117,9 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
         let white = Color(1.0, 1.0, 1.0, ca);
         let amber = Color(1.0, 0.72, 0.2, ca);
         let mut label = match (a.alert_msg, a.alert_start) {
-            ("Meeting", Some(start)) if !a.alert_label.is_empty() => {
+            ("会议提醒", Some(start)) if !a.alert_label.is_empty() => {
                 let mins = (start - crate::cal::now().0 + 59).div_euclid(60);
-                format!("{} {}", a.alert_label, if mins > 0 { format!("{mins}m") } else { "now".to_string() })
+                format!("{} {}", a.alert_label, if mins > 0 { format!("{mins}分钟") } else { "现在".to_string() })
             }
             _ => a.alert_msg.to_string(),
         };
@@ -128,21 +128,21 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
             let (cx, cy) = (w / 2.0 - 52.0, ch / 2.0);
             g.fill_circle(cx, cy, 7.0, Color::white(0.35 * ca));
             g.fill_circle(cx, cy, 6.0, Color(sw.0, sw.1, sw.2, ca));
-        } else if a.alert_msg == "Battery low" {
+        } else if a.alert_msg == "电量低" {
             col = amber;
             if let Some(s) = sys::battery_info().filter(|b| !b.plugged).and_then(|b| b.secs_left) {
-                label = format!("Battery low {}", if s >= 3600 { format!("{}h{:02}m", s / 3600, s % 3600 / 60) } else { format!("{}m", s / 60) });
+                label = format!("电量低 {}", if s >= 3600 { format!("{}时{:02}分", s / 3600, s % 3600 / 60) } else { format!("{}分", s / 60) });
             }
             g.icon('\u{E850}', Rect::new(w / 2.0 - 66.0, 0.0, 20.0, ch), &f.icon14, amber);
-        } else if a.alert_msg == "Meeting" {
+        } else if a.alert_msg == "会议提醒" {
             g.icon('\u{E787}', Rect::new(16.0, 0.0, 20.0, ch), &f.icon14, white);
-        } else if a.alert_msg == "Look away" {
+        } else if a.alert_msg == "远眺护眼" {
             // a drawn eye
             let (ex, ey) = (w / 2.0 - 50.0, ch / 2.0);
             g.fill_rrect(Rect::new(ex - 8.0, ey - 5.0, 16.0, 10.0), 5.0, Color(1.0, 1.0, 1.0, ca));
             g.fill_circle(ex, ey, 3.4, Color(0.25, 0.55, 0.9, ca));
             g.fill_circle(ex, ey, 1.5, Color(0.0, 0.0, 0.0, ca));
-        } else if a.alert_msg == "Drink water" {
+        } else if a.alert_msg == "该喝水了" {
             // a drawn water drop
             let (dx, dy) = (w / 2.0 - 52.0, ch / 2.0 + 1.0);
             g.fill_circle(dx, dy + 2.0, 5.0, Color(0.45, 0.8, 1.0, ca));
@@ -150,7 +150,7 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
         } else {
             g.icon('\u{E916}', Rect::new(w / 2.0 - 58.0, 0.0, 20.0, ch), &f.icon14, white);
         }
-        let tx = if a.alert_msg == "Meeting" { 44.0 } else if a.alert_msg == "Battery low" { w / 2.0 - 42.0 } else { w / 2.0 - 34.0 };
+        let tx = if a.alert_msg == "会议提醒" { 44.0 } else if a.alert_msg == "电量低" { w / 2.0 - 42.0 } else { w / 2.0 - 34.0 };
         g.text(&label, Rect::new(tx, 0.0, (w - tx - 14.0).max(118.0), ch), &f.body, col, Align::Left);
         return;
     }
@@ -165,8 +165,8 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
         if muted {
             g.fill_poly(&[(cx - 4.0, cy + 7.0), (cx - 2.0, cy + 8.5), (cx + 10.0, cy - 7.0), (cx + 8.0, cy - 8.5)], red);
         }
-        let txt = if a.mic_muted { "Muted".to_string() } else if mins == 0 { "Mic on".to_string() } else { format!("Mic {}m", mins) };
-        g.text(&txt, Rect::new(cx + 16.0, 0.0, 80.0, ch), &f.small, T1.fade(ca), Align::Left);
+        let txt = if a.mic_muted { "已静音".to_string() } else if mins == 0 { "麦克风开".to_string() } else { format!("通话 {}分", mins) };
+        g.text(&txt, Rect::new(cx + 16.0, 0.0, 84.0, ch), &f.small, T1.fade(ca), Align::Left);
         return;
     }
 
@@ -195,7 +195,7 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
             right -= 58.0;
         }
         let title = if m.title.is_empty() {
-            "Unknown"
+            "未知曲目"
         } else {
             &m.title
         };
@@ -226,21 +226,21 @@ fn draw_collapsed(a: &App, w: f32, ca: f32) {
             format!("{:02}:{:02}", hh, mm)
         } else {
             let (h12, ampm) = match hh {
-                0 => (12, "AM"),
-                1..=11 => (hh, "AM"),
-                12 => (12, "PM"),
-                _ => (hh - 12, "PM"),
+                0 => (12, "上午"),
+                1..=11 => (hh, "上午"),
+                12 => (12, "下午"),
+                _ => (hh - 12, "下午"),
             };
-            format!("{}:{:02} {}", h12, mm, ampm)
+            format!("{} {}:{:02}", ampm, h12, mm)
         };
-        const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const DAYS: [&str; 7] = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
         let (_, _, day, wday, ..) = sys::local_time();
         // date | time, centred as a pair; the time is the bold part
-        let (dw, tw) = (50.0, if a.cfg.clock_24h { 44.0 } else { 70.0 });
+        let (dw, tw) = (56.0, if a.cfg.clock_24h { 44.0 } else { 76.0 });
         let glance = a.glance();
         let gw = glance.as_ref().map_or(0.0, |(_, gw)| gw + 16.0);
         let x0 = (w - (dw + 15.0 + tw + gw)) / 2.0;
-        g.text(&format!("{} {}", DAYS[(wday as usize).min(6)], day), Rect::new(x0, 0.0, dw, ch), &f.small, T3.fade(ca), Align::Right);
+        g.text(&format!("{} {}日", DAYS[(wday as usize).min(6)], day), Rect::new(x0, 0.0, dw, ch), &f.small, T3.fade(ca), Align::Right);
         g.fill_rrect(Rect::new(x0 + dw + 7.0, ch / 2.0 - 7.0, 1.0, 14.0), 0.5, Color::white(0.18 * ca));
         g.text(&label, Rect::new(x0 + dw + 15.0, 0.0, tw, ch), &f.menu, T1.fade(ca), Align::Left);
         if let Some((txt, gwid)) = glance {
@@ -391,13 +391,13 @@ pub fn squash(jiggle: f32) -> (f32, f32) {
     (a.0 + (b.0 - a.0) * k, a.1 + (b.1 - a.1) * k)
 }
 
-const TAB_LABELS: [&str; 9] = ["Media", "Controls", "Today", "Stats", "Clipboard", "Shelf", "Apps", "Games", "Power"];
+const TAB_LABELS: [&str; 9] = ["媒体", "控制", "今日", "状态", "剪贴板", "暂存", "应用", "游戏", "电源"];
 
 /// Where each tab sits in the top row, in the same order as `PAGES`.
 pub fn tab_rects() -> Vec<Rect> {
-    // rough text width: narrow letters count less, so the gaps between tabs look even
+    // rough text width: CJK characters are full-width, narrow ASCII letters count less
     let text_w = |s: &str| -> f32 {
-        s.chars().map(|c| match c { 'i' | 'l' | 't' | 'f' | 'j' | 'r' | 'I' => 3.4, 'm' | 'w' | 'M' | 'W' => 9.6, _ => 6.7 }).sum()
+        s.chars().map(|c| if c > '\u{007F}' { 12.5 } else { match c { 'i' | 'l' | 't' | 'f' | 'j' | 'r' | 'I' => 3.4, 'm' | 'w' | 'M' | 'W' => 9.6, _ => 6.7 } }).sum()
     };
     let widths: Vec<f32> = TAB_LABELS.iter().map(|l| text_w(l) + 16.0).collect();
     let total: f32 = widths.iter().sum();
@@ -466,7 +466,7 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
                 let r = Rect::new(ox + crate::game::W / 2.0 - 36.0, oy + 3.0, 72.0, 18.0);
                 hits.push(Hit { r, act: Act::GameBack });
                 g.fill_rrect(r, 9.0, (if hot(a, Act::GameBack) { HOVER } else { Color(0.0, 0.0, 0.0, 0.35) }).fade(ca));
-                g.text("\u{2039} Games", r, &f.tiny, T1.fade(ca), Align::Center);
+                g.text("\u{2039} 返回游戏", r, &f.tiny, T1.fade(ca), Align::Center);
             } else {
                 let hot_tile = (0..4).find(|i| hot(a, Act::GamePick(*i)));
                 a.hub.draw_hub(g, ox, oy, ca, hot_tile);
@@ -508,14 +508,14 @@ fn page_media(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             T3.fade(ca),
         );
         g.text(
-            "Nothing playing",
+            "暂无播放内容",
             Rect::new(0.0, 98.0, EXP_W, 24.0),
             &f.body,
             T2.fade(ca),
             Align::Center,
         );
         g.text(
-            "Start music or a video and it shows up here",
+            "播放音乐或视频后将自动显示在这里",
             Rect::new(0.0, 122.0, EXP_W, 20.0),
             &f.small,
             T3.fade(ca),
@@ -541,7 +541,7 @@ fn page_media(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let tx = 182.0;
     let tw = EXP_W - tx - 56.0;
     let title = if m.title.is_empty() {
-        "Unknown title"
+        "未知曲目"
     } else {
         &m.title
     };
@@ -553,8 +553,8 @@ fn page_media(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         Align::Left,
     );
     let sub = match loading {
-        Some(s) if s.next => "Loading next track\u{2026}",
-        Some(_) => "Loading previous track\u{2026}",
+        Some(s) if s.next => "正在加载下一曲\u{2026}",
+        Some(_) => "正在加载上一曲\u{2026}",
         None if m.artist.is_empty() => &m.album,
         None => &m.artist,
     };
@@ -668,12 +668,12 @@ fn page_controls(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let (w, h, gap) = (270.0, 54.0, 12.0);
     let (x0, y0) = (24.0, 6.0);
     let at = |col: f32, row: f32| Rect::new(x0 + col * (w + gap), y0 + row * (h + 8.0), w, h);
-    tile(a, ca, hits, at(0.0, 0.0), Act::Quick(2), '\u{E722}', "Screenshot", "Snip a region", false);
-    tile(a, ca, hits, at(1.0, 0.0), Act::OpenSettings(0), '\u{E7F4}', "Display", "Resolution, scale, night light", false);
-    tile(a, ca, hits, at(0.0, 1.0), Act::OpenSettings(1), '\u{E767}', "Sound", "Output, devices, volume mixer", false);
-    tile(a, ca, hits, at(1.0, 1.0), Act::OpenSettings(2), '\u{E774}', "Network", "Wi-Fi, Ethernet, VPN", false);
-    tile(a, ca, hits, at(0.0, 2.0), Act::OpenSettings(3), '\u{E83F}', "Power & battery", "Sleep, plan, battery saver", false);
-    tile(a, ca, hits, at(1.0, 2.0), Act::OpenSettings(4), '\u{E713}', "All settings", "Open Windows Settings", false);
+    tile(a, ca, hits, at(0.0, 0.0), Act::Quick(2), '\u{E722}', "截图", "区域截图", false);
+    tile(a, ca, hits, at(1.0, 0.0), Act::OpenSettings(0), '\u{E7F4}', "显示", "分辨率、缩放、夜间模式", false);
+    tile(a, ca, hits, at(0.0, 1.0), Act::OpenSettings(1), '\u{E767}', "声音", "输出、设备、音量合成器", false);
+    tile(a, ca, hits, at(1.0, 1.0), Act::OpenSettings(2), '\u{E774}', "网络", "Wi-Fi、以太网、VPN", false);
+    tile(a, ca, hits, at(0.0, 2.0), Act::OpenSettings(3), '\u{E83F}', "电源和电池", "睡眠、电源模式、节电", false);
+    tile(a, ca, hits, at(1.0, 2.0), Act::OpenSettings(4), '\u{E713}', "全部设置", "打开 Windows 设置", false);
 }
 
 // ----------------------------------------------------------------- power ----
@@ -683,10 +683,10 @@ fn page_power(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let f = &g.fonts;
     let armed = |k: u8| matches!(a.power_confirm, Some((p, t)) if p == k && t.elapsed().as_secs_f32() < 3.5);
     let items: [(char, &str, Act, u8); 4] = [
-        ('\u{E72E}', "Lock", Act::Quick(3), 0),
-        ('\u{E708}', "Sleep", Act::Quick(4), 0),
-        ('\u{E777}', "Restart", Act::PowerRestart, 1),
-        ('\u{E7E8}', "Shut down", Act::PowerShutdown, 2),
+        ('\u{E72E}', "锁定", Act::Quick(3), 0),
+        ('\u{E708}', "睡眠", Act::Quick(4), 0),
+        ('\u{E777}', "重启", Act::PowerRestart, 1),
+        ('\u{E7E8}', "关机", Act::PowerShutdown, 2),
     ];
     let (w, gap) = (129.0, 12.0);
     for (i, (glyph, label, act, k)) in items.iter().enumerate() {
@@ -705,7 +705,7 @@ fn page_power(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         g.text(label, Rect::new(r.x, r.y + 70.0, r.w, 24.0), &f.body, (if danger { Color::white(1.0) } else { T1 }).fade(ca), Align::Center);
         if *k != 0 {
             g.text(
-                if danger { "Click again to confirm" } else { "Asks to confirm" },
+                if danger { "再次点击确认" } else { "需二次确认" },
                 Rect::new(r.x + 4.0, r.y + 96.0, r.w - 8.0, 20.0),
                 &f.tiny,
                 (if danger { Color::white(0.95) } else { T3 }).fade(ca),
@@ -745,7 +745,7 @@ fn page_stats(a: &App, ca: f32) {
     let (w, h, gap) = (280.0, 92.0, 12.0);
     let at = |c: f32, r: f32| Rect::new(14.0 + c * (w + gap), 6.0 + r * (h + gap), w, h);
     stat_tile(g, at(0.0, 0.0), '\u{E9D9}', "CPU", &format!("{}%", a.stat_cpu), "", Some(a.bar_cpu), C_CPU, ca);
-    stat_tile(g, at(1.0, 0.0), '\u{E964}', "Memory", &format!("{}%", a.stat_mem), "", Some(a.bar_mem), C_MEM, ca);
+    stat_tile(g, at(1.0, 0.0), '\u{E964}', "内存", &format!("{}%", a.stat_mem), "", Some(a.bar_mem), C_MEM, ca);
     // CPU history beside the value
     let r = at(0.0, 0.0);
     let n = a.stat_hist.len();
@@ -755,16 +755,16 @@ fn page_stats(a: &App, ca: f32) {
     }
     match sys::battery_info() {
         Some(b) => {
-            let state = if b.charging { "Charging" } else if b.plugged { "Plugged in" } else { "On battery" };
+            let state = if b.charging { "正在充电" } else if b.plugged { "已接通电源" } else { "使用电池" };
             let col = if b.percent <= 20 && !b.charging { Color(1.0, 0.45, 0.4, 1.0) } else { C_BAT };
-            stat_tile(g, at(0.0, 1.0), '\u{E83F}', "Battery", &format!("{}%", b.percent), state, Some(b.percent as f32 / 100.0), col, ca);
+            stat_tile(g, at(0.0, 1.0), '\u{E83F}', "电池", &format!("{}%", b.percent), state, Some(b.percent as f32 / 100.0), col, ca);
         }
-        None => stat_tile(g, at(0.0, 1.0), '\u{E83F}', "Power", "Plugged in", "No battery", None, C_BAT, ca),
+        None => stat_tile(g, at(0.0, 1.0), '\u{E83F}', "电源", "已接通电源", "无电池", None, C_BAT, ca),
     }
     let up = sys::uptime_secs();
     let (d, hh, m) = (up / 86400, (up % 86400) / 3600, (up % 3600) / 60);
-    let text = if d > 0 { format!("{d}d {hh}h {m}m") } else { format!("{hh}h {m}m") };
-    stat_tile(g, at(1.0, 1.0), '\u{E916}', "Uptime", &text, "", None, C_UP, ca);
+    let text = if d > 0 { format!("{d}天 {hh}时 {m}分") } else { format!("{hh}时 {m}分") };
+    stat_tile(g, at(1.0, 1.0), '\u{E916}', "运行时间", &text, "", None, C_UP, ca);
 }
 
 // ------------------------------------------------------------- clipboard ----
@@ -776,9 +776,9 @@ fn page_clipboard(a: &App, ca: f32, hits: &mut Vec<Hit>) {
 
     let total = a.pins.len() + a.clips.len();
     let head = if total == 0 {
-        "Clipboard".to_string()
+        "剪贴板".to_string()
     } else {
-        format!("Clipboard  \u{00B7}  {}", total)
+        format!("剪贴板  \u{00B7}  {}", total)
     };
     g.text(&head, Rect::new(28.0, 12.0, 200.0, 24.0), &f.small, C_MEM.fade(ca), Align::Left);
     if !a.clips.is_empty() {
@@ -787,7 +787,7 @@ fn page_clipboard(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         if hot(a, Act::ClipClear) {
             g.fill_rrect(r, 12.0, Color::white(0.10 * ca));
         }
-        g.text("Clear", r, &f.small, C_PINK.fade(ca), Align::Center);
+        g.text("清空", r, &f.small, C_PINK.fade(ca), Align::Center);
     }
     // search chip: click, type to filter, Enter keeps it, Esc clears it
     let sr = Rect::new(EXP_W - 252.0, 12.0, 132.0, 24.0);
@@ -811,14 +811,14 @@ fn page_clipboard(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             g.fill_rrect(sr, 12.0, Color::white(0.10 * ca));
         }
         g.icon('\u{E721}', Rect::new(sr.x + 4.0, sr.y, 24.0, sr.h), &f.icon14, T3.fade(ca));
-        g.text("Search", Rect::new(sr.x + 30.0, sr.y, sr.w - 34.0, sr.h), &f.small, T3.fade(ca), Align::Left);
+        g.text("搜索", Rect::new(sr.x + 30.0, sr.y, sr.w - 34.0, sr.h), &f.small, T3.fade(ca), Align::Left);
     }
 
     if view.is_empty() {
         let (l1, l2) = if a.clip_filter.is_empty() {
-            ("Copy something and it will appear here.", "Click an item to paste it. Click the star to pin it as a saved snippet.")
+            ("复制内容后会自动出现在这里", "点击条目即可粘贴，点击星标可固定为常用片段")
         } else {
-            ("No matches.", "Press Esc in the search box to clear the filter.")
+            ("没有匹配的结果", "在搜索框中按 Esc 可清除筛选")
         };
         g.text(l1, Rect::new(0.0, 80.0, EXP_W, 24.0), &f.body, T3.fade(ca), Align::Center);
         g.text(l2, Rect::new(0.0, 104.0, EXP_W, 20.0), &f.small, T3.fade(ca * 0.8), Align::Center);
@@ -938,7 +938,7 @@ fn page_apps(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         g.stroke_rrect(rect, 16.0, Color::white((if on { 0.35 } else { 0.14 }) * ca), 1.0);
         g.fill_circle(rect.cx(), rect.y + 28.0, 18.0, a.accent.fade((if on { 0.4 } else { 0.22 }) * ca));
         g.icon('\u{E710}', Rect::new(rect.cx() - 18.0, rect.y + 10.0, 36.0, 36.0), &f.icon14, a.accent.fade(ca));
-        g.text("Add app", Rect::new(rect.x + 4.0, rect.y + 52.0, rect.w - 8.0, 24.0), &f.tiny, T2.fade(ca), Align::Center);
+        g.text("添加应用", Rect::new(rect.x + 4.0, rect.y + 52.0, rect.w - 8.0, 24.0), &f.tiny, T2.fade(ca), Align::Center);
     }
 }
 
@@ -950,14 +950,14 @@ fn page_shelf(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         // a file is being dragged over the notch
         g.fill_rrect(area, 18.0, a.accent.fade(0.14 * ca));
         g.stroke_rrect(area, 18.0, a.accent.fade(0.9 * ca), 2.0);
-        g.text("Drop to add to the shelf", area, &f.body, T1.fade(ca), Align::Center);
+        g.text("松开以放入暂存架", area, &f.body, T1.fade(ca), Align::Center);
         return;
     }
     if a.shelf.is_empty() {
         g.stroke_rrect(area, 18.0, Color::white(0.14 * ca), 1.0);
         g.icon('\u{E896}', Rect::new(area.cx() - 20.0, 62.0, 40.0, 40.0), &f.icon22, a.accent.fade(ca));
-        g.text("Drop files here to keep them handy", Rect::new(area.x, 108.0, area.w, 24.0), &f.body, T1.fade(ca), Align::Center);
-        g.text("Drag them back out into any app. Click one to open it.", Rect::new(area.x, 132.0, area.w, 22.0), &f.small, T3.fade(ca), Align::Center);
+        g.text("将文件拖到这里以便随时取用", Rect::new(area.x, 108.0, area.w, 24.0), &f.body, T1.fade(ca), Align::Center);
+        g.text("可拖出到任意应用，或点击直接打开", Rect::new(area.x, 132.0, area.w, 22.0), &f.small, T3.fade(ca), Align::Center);
         return;
     }
     let (cols, tw, th) = (6usize, 88.0, 86.0);
@@ -987,18 +987,18 @@ fn page_shelf(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     }
     let clear = Rect::new(EXP_W - 24.0 - 78.0, 190.0, 78.0, 18.0);
     hits.push(Hit { r: clear, act: Act::ShelfClear });
-    g.text("Clear all", clear, &f.tiny, (if hot(a, Act::ShelfClear) { T1 } else { T3 }).fade(ca), Align::Right);
+    g.text("清空全部", clear, &f.tiny, (if hot(a, Act::ShelfClear) { T1 } else { T3 }).fade(ca), Align::Right);
 }
 
 fn page_app_picker(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let g = &a.gfx;
     let f = &g.fonts;
-    g.text("Add an app", Rect::new(28.0, 4.0, 160.0, 26.0), &f.body, T1.fade(ca), Align::Left);
+    g.text("添加应用", Rect::new(28.0, 4.0, 160.0, 26.0), &f.body, T1.fade(ca), Align::Left);
     // search chip (click, then type) and Done
     let done = Rect::new(EXP_W - 24.0 - 76.0, 4.0, 76.0, 26.0);
     hits.push(Hit { r: done, act: Act::AppDone });
     g.fill_rrect(done, 13.0, (if hot(a, Act::AppDone) { Color::white(1.0) } else { Color::white(0.92) }).fade(ca));
-    g.text("Done", done, &f.small, Color(0.0, 0.0, 0.0, ca), Align::Center);
+    g.text("完成", done, &f.small, Color(0.0, 0.0, 0.0, ca), Align::Center);
     let sr = Rect::new(done.x - 12.0 - 210.0, 4.0, 210.0, 26.0);
     let typing = a.entry_search;
     if typing || !a.app_filter.is_empty() {
@@ -1011,7 +1011,7 @@ fn page_app_picker(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     } else {
         g.fill_rrect(sr, 13.0, Color::white((if hot(a, Act::AppSearch) { 0.12 } else { 0.07 }) * ca));
         g.icon('\u{E721}', Rect::new(sr.x + 6.0, sr.y, 24.0, sr.h), &f.icon14, T3.fade(ca));
-        g.text("Search apps", Rect::new(sr.x + 34.0, sr.y, sr.w - 40.0, sr.h), &f.small, T3.fade(ca), Align::Left);
+        g.text("搜索应用", Rect::new(sr.x + 34.0, sr.y, sr.w - 40.0, sr.h), &f.small, T3.fade(ca), Align::Left);
     }
     hits.push(Hit { r: sr, act: Act::AppSearch });
     let rf = Rect::new(sr.x - 36.0, 4.0, 26.0, 26.0);
@@ -1020,28 +1020,28 @@ fn page_app_picker(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let deg = if a.app_loading { a.spin_t * 360.0 } else { 0.0 };
     g.rotated(rf.cx(), rf.cy(), deg, || g.icon('\u{E72C}', rf, &f.icon14, (if a.app_loading { a.accent } else { T2 }).fade(ca)));
     if a.app_loading && a.app_list.is_some() {
-        g.text("Updating\u{2026}", Rect::new(130.0, 4.0, 100.0, 26.0), &f.tiny, T3.fade(ca), Align::Left);
+        g.text("正在刷新\u{2026}", Rect::new(130.0, 4.0, 100.0, 26.0), &f.tiny, T3.fade(ca), Align::Left);
     }
 
     let list = Rect::new(24.0, 40.0, EXP_W - 48.0, PICK_ROWS as f32 * 32.0);
     let Some(_) = &a.app_list else {
         // still asking Windows for the list; after 15 s offer to try again
         if a.app_load_t0.is_some_and(|t| t.elapsed().as_secs() >= 15) {
-            g.text("Windows is taking longer than usual to list your apps.", Rect::new(0.0, 84.0, EXP_W, 24.0), &f.body, T2.fade(ca), Align::Center);
+            g.text("Windows 获取应用列表耗时较长。", Rect::new(0.0, 84.0, EXP_W, 24.0), &f.body, T2.fade(ca), Align::Center);
             let r = Rect::new(EXP_W / 2.0 - 60.0, 120.0, 120.0, 32.0);
             hits.push(Hit { r, act: Act::AppRetry });
             g.fill_rrect(r, 16.0, Color::white((if hot(a, Act::AppRetry) { 1.0 } else { 0.92 }) * ca));
-            g.text("Try again", r, &f.small, Color(0.0, 0.0, 0.0, ca), Align::Center);
+            g.text("重试", r, &f.small, Color(0.0, 0.0, 0.0, ca), Align::Center);
         } else {
             spinner(g, EXP_W / 2.0, 100.0, 16.0, a.spin_t, a.accent, ca);
-            g.text("Finding your apps\u{2026}", Rect::new(0.0, 126.0, EXP_W, 22.0), &f.small, T2.fade(ca), Align::Center);
+            g.text("正在查找已安装的应用\u{2026}", Rect::new(0.0, 126.0, EXP_W, 22.0), &f.small, T2.fade(ca), Align::Center);
         }
         return;
     };
     let view = a.app_view();
     if view.is_empty() {
         g.text(
-            if a.app_filter.is_empty() { "No apps found" } else { "No apps match that search" },
+            if a.app_filter.is_empty() { "未找到应用" } else { "没有匹配的应用" },
             Rect::new(0.0, 90.0, EXP_W, 24.0),
             &f.body,
             T3.fade(ca),
@@ -1071,7 +1071,7 @@ fn page_app_picker(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             }
         }
         g.text(name, Rect::new(r.x + 44.0, r.y, r.w - 150.0, r.h), &f.body, (if pinned { T3 } else { T1 }).fade(ca), Align::Left);
-        let (label, col) = if pinned { ("\u{2713} Pinned", T3) } else if on { ("Pin to panel", a.accent) } else { ("", T3) };
+        let (label, col) = if pinned { ("\u{2713} 已固定", T3) } else if on { ("固定到面板", a.accent) } else { ("", T3) };
         g.text(label, Rect::new(r.x + r.w - 130.0, r.y, 120.0, r.h), &f.small, col.fade(ca), Align::Right);
     }
     // a thin scroll bar when there is more than fits
@@ -1098,12 +1098,12 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
 
     // ---- focus timer
     let title = if a.break_mode {
-        "Break".to_string()
+        "休息".to_string()
     } else if let Some(t) = &a.timer_task {
-        let short: String = t.chars().take(20).collect();
-        format!("Focus \u{00B7} {short}")
+        let short: String = t.chars().take(16).collect();
+        format!("专注 \u{00B7} {short}")
     } else {
-        "Focus timer".to_string()
+        "专注计时".to_string()
     };
     g.text(
         &title,
@@ -1113,7 +1113,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         Align::Left,
     );
     g.text(
-        &format!("Today: {} min focus \u{00B7} {} done", a.focus_today, a.done_today),
+        &format!("今日专注 {} 分钟 \u{00B7} 已完成 {}", a.focus_today, a.done_today),
         Rect::new(28.0, 176.0, 190.0, 16.0),
         &f.tiny,
         T3.fade(ca),
@@ -1122,7 +1122,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let left = a.timer_remaining_ms();
     let done = !a.timer_running() && left == 0;
     let face = match (&a.entering, a.entry_timer) {
-        (Some(buf), true) => format!("{}\u{2502} min", String::from_utf16_lossy(buf)),
+        (Some(buf), true) => format!("{}\u{2502} 分钟", String::from_utf16_lossy(buf)),
         _ => fmt_time(left as f64 / 1000.0),
     };
     g.text(
@@ -1134,7 +1134,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     );
     if a.entry_timer {
         g.text(
-            "Enter to start \u{00B7} Esc to cancel",
+            "回车开始 \u{00B7} Esc 取消",
             Rect::new(28.0, 76.0, 190.0, 16.0),
             &f.tiny,
             T3.fade(ca),
@@ -1143,7 +1143,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     }
     if done {
         g.text(
-            "Time's up",
+            "时间到",
             Rect::new(110.0, 12.0, 90.0, 22.0),
             &f.small,
             C_FOC.fade(ca),
@@ -1187,7 +1187,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         C_FOC.fade((if hot(a, Act::TimerToggle) { 1.0 } else { 0.9 }) * ca),
     );
     g.text(
-        if a.timer_running() { "Pause" } else { "Start" },
+        if a.timer_running() { "暂停" } else { "开始" },
         sb,
         &f.body,
         Color(0.0, 0.0, 0.0, ca),
@@ -1209,7 +1209,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
     let tx = 240.0;
     let tw = 170.0;
     g.text(
-        "To-do",
+        "待办事项",
         Rect::new(tx, 12.0, 100.0, 22.0),
         &f.small,
         C_BAT.fade(ca),
@@ -1278,7 +1278,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             Align::Left,
         );
         g.text(
-            "Enter to add \u{00B7} Esc to cancel",
+            "回车添加 \u{00B7} Esc 取消",
             Rect::new(tx, y + 28.0, tw, 18.0),
             &f.tiny,
             T3.fade(ca),
@@ -1300,7 +1300,7 @@ fn page_tasks(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             C_BAT.fade(ca),
         );
         g.text(
-            "Add task",
+            "添加待办",
             Rect::new(tx + 30.0, y, 140.0, 26.0),
             &f.small,
             T3.fade(ca),
@@ -1317,29 +1317,29 @@ fn draw_calendar(a: &App, ca: f32) {
     let f = &g.fonts;
     let (year, month, day, wday, ..) = sys::local_time();
     const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
+        "1月",
+        "2月",
+        "3月",
+        "4月",
+        "5月",
+        "6月",
+        "7月",
+        "8月",
+        "9月",
+        "10月",
+        "11月",
+        "12月",
     ];
     let x0 = 432.0;
     let cw = 20.0;
     g.text(
-        &format!("{} {}", MONTHS[(month as usize - 1).min(11)], year),
+        &format!("{}年{}", year, MONTHS[(month as usize - 1).min(11)]),
         Rect::new(x0 - 4.0, 12.0, cw * 7.0 + 8.0, 22.0),
         &f.small,
         C_UP.fade(ca),
         Align::Center,
     );
-    for (i, d) in ["S", "M", "T", "W", "T", "F", "S"].iter().enumerate() {
+    for (i, d) in ["日", "一", "二", "三", "四", "五", "六"].iter().enumerate() {
         g.text(
             d,
             Rect::new(x0 + i as f32 * cw, 36.0, cw, 18.0),
