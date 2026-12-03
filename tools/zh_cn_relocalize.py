@@ -69,12 +69,16 @@ def norm(text: str) -> str:
     return text.replace("\r\n", "\n")
 
 
-def upstream_version(base_dir: Path) -> str:
+def upstream_version(base_dir: Path, local_dir: Path | None = None) -> str:
     cargo = base_dir / "Cargo.toml"
     if cargo.exists():
         m = re.search(r'^version\s*=\s*"([^"]+)"', cargo.read_text(encoding="utf-8"), re.M)
         if m:
-            return m.group(1)
+            return "v" + m.group(1)
+    if local_dir is not None:
+        pin = local_dir / ".upstream-base"
+        if pin.exists():
+            return pin.read_text(encoding="utf-8").strip()
     return "unknown"
 
 
@@ -104,7 +108,7 @@ def build_mapping(base_dir: Path, local_dir: Path) -> dict:
             blocks.append(block)
         files[rel] = blocks
         print(f"{rel}: {len(blocks)} blocks")
-    return {"source_version": upstream_version(base_dir), "files": files}
+    return {"source_version": upstream_version(base_dir, local_dir), "files": files}
 
 
 def apply_mapping(mapping: dict, target_dir: Path, report_path: Path) -> int:
