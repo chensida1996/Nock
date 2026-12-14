@@ -922,15 +922,24 @@ pub fn wifi_join_new_async(hwnd: isize, ssid: String, auth: String, key: Option<
         let path = std::env::temp_dir().join(format!("nock-wlan-{}.xml", std::process::id()));
         let wrote = std::fs::write(&path, xml).is_ok();
         let mut ok = false;
-        if wrote {
-            netsh(&format!("wlan add profile filename=\"{}\" user=current", path.display()));
+        // netsh treats * and ? in a profile name as wildcards, and a quote would
+        // break out of the argument: never pass such an SSID to `delete profile`
+        let safe = !ssid.contains(['*', '?', '"']);
+        if wrote && safe {
+            let added = netsh(&format!("wlan add profile filename=\"{}\" user=current", path.display()));
             let _ = std::fs::remove_file(&path);
-            netsh(&format!("wlan connect name=\"{ssid}\" ssid=\"{ssid}\""));
-            ok = wifi_wait_connected(&ssid);
-            if !ok {
-                // do not keep a profile with a wrong password
-                netsh(&format!("wlan delete profile name=\"{ssid}\""));
+            // netsh names the profile only when it was added
+            let added = added.contains(&ssid);
+            if added {
+                netsh(&format!("wlan connect name=\"{ssid}\" ssid=\"{ssid}\""));
+                ok = wifi_wait_connected(&ssid);
+                if !ok {
+                    // do not keep the profile this attempt created with a wrong password
+                    netsh(&format!("wlan delete profile name=\"{ssid}\""));
+                }
             }
+        } else if wrote {
+            let _ = std::fs::remove_file(&path);
         }
         let text = if ok {
             format!("Connected to {ssid}")
@@ -1122,8 +1131,10 @@ pub fn clipboard_text(hwnd: HWND) -> Option<String> {
             if p.is_null() {
                 return None;
             }
+            // never read past the allocation, even if the data is not terminated
+            let cap = (GlobalSize(g) / 2).min(20_000);
             let mut len = 0usize;
-            while *p.add(len) != 0 && len < 20_000 {
+            while len < cap && *p.add(len) != 0 {
                 len += 1;
             }
             let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
@@ -1190,9 +1201,33 @@ pub fn send_ctrl_v() {
     }
 }
 
+// ---------------------------------------------------------- store package
+
+/// True when Nock runs from its Microsoft Store (MSIX) package. The Store then handles
+/// updates, the Start menu entry and start-up, so the plain-exe ways are skipped.
+pub fn is_packaged() -> bool {
+    static PACKAGED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PACKAGED.get_or_init(|| {
+        use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+        let mut len = 0u32;
+        // APPMODEL_ERROR_NO_PACKAGE (15700) when unpackaged, ERROR_INSUFFICIENT_BUFFER when packaged
+        let rc = unsafe { GetCurrentPackageFullName(&mut len, None) };
+        rc != WIN32_ERROR(15700)
+    })
+}
+
+/// The start-up task declared in the package manifest (`TaskId="NockStartup"`).
+fn startup_task() -> Option<windows::ApplicationModel::StartupTask> {
+    windows::ApplicationModel::StartupTask::GetAsync(&HSTRING::from("NockStartup")).ok()?.join().ok()
+}
+
 // ---------------------------------------------------------------- autostart
 
 pub fn autostart_enabled() -> bool {
+    if is_packaged() {
+        use windows::ApplicationModel::StartupTaskState as S;
+        return startup_task().and_then(|t| t.State().ok()).is_some_and(|s| s == S::Enabled || s == S::EnabledByPolicy);
+    }
     unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
@@ -1207,6 +1242,17 @@ pub fn autostart_enabled() -> bool {
 }
 
 pub fn set_autostart(on: bool) {
+    if is_packaged() {
+        // a packaged app cannot use the Run key (its registry writes are private)
+        if let Some(t) = startup_task() {
+            if on {
+                let _ = t.RequestEnableAsync().and_then(|o| o.join());
+            } else {
+                let _ = t.Disable();
+            }
+        }
+        return;
+    }
     unsafe {
         let key = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
         if on {
@@ -1685,6 +1731,10 @@ pub fn sync_start_menu(on: bool) {
     use windows::core::Interface;
     use windows::Win32::System::Com::{CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER};
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+    // the Store package has its own Start menu entry
+    if is_packaged() {
+        return;
+    }
     let Some(lnk) = start_menu_link() else { return };
     if !on {
         let _ = std::fs::remove_file(&lnk);
@@ -1740,11 +1790,7 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
 
 /// Official auto-update is disabled in the Simplified Chinese build to prevent
 /// overwriting the localized executable with the upstream English release.
-pub fn check_update(hwnd: isize) {
-    unsafe {
-        let _ = PostMessageW(Some(HWND(hwnd as *mut _)), WM_UPDATE, WPARAM(1), LPARAM(0));
-    }
-}
+pub fn check_update(_hwnd: isize) {}
 
 /// Whether this exe is the one the installer put in place (so the installer can replace it).
 pub fn installed_by_setup() -> bool {
